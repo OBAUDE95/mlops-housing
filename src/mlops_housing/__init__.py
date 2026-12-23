@@ -1,0 +1,1 @@
+from mlops_housing.config import load_config
