@@ -55,3 +55,20 @@ stages:
     metrics:
       - reports/metrics.json:
           cache: false
+
+  # Stage 4: quality gate. Fails the pipeline if the model isn't good enough.
+  evaluate:
+    cmd: python -m mlops_housing.evaluate
+    # Rerun if the gate code or the model's scores change.
+    # metrics.json is train's output, so DVC knows evaluate comes after train.
+    deps:
+      - src/mlops_housing/evaluate.py
+      - reports/metrics.json
+    # Rerun if the rules change
+    params:
+      - configs/config.yaml:
+          - evaluation
+    # The decision file, kept in Git (not the DVC cache) like metrics.json
+    metrics:
+      - reports/evaluation.json:
+          cache: false

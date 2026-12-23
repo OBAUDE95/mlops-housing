@@ -24,3 +24,12 @@ mlflow:
   tracking_uri: sqlite:///mlflow.db
   # Groups related runs together in the dashboard
   experiment_name: house-price-model
+
+# Quality gate: the minimum standard a model must meet to be shipped
+evaluation:
+  # Model must explain at least 75% of price variation (agreed in Stage 1)
+  min_r2: 0.75
+  # Average error must stay below 0.60 (i.e. $60,000)
+  max_rmse: 0.60
+  # Where the gate writes its decision
+  output_path: reports/evaluation.json

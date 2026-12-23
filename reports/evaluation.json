@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "checks": {
+    "min_r2": true,
+    "max_rmse": true
+  }
+}

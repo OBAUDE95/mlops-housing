@@ -67,3 +67,25 @@ stages:
       hash: md5
       md5: a27a5bb91e26bd6ddece613e68204940
       size: 57
+  evaluate:
+    cmd: python -m mlops_housing.evaluate
+    deps:
+    - path: reports/metrics.json
+      hash: md5
+      md5: a27a5bb91e26bd6ddece613e68204940
+      size: 57
+    - path: src/mlops_housing/evaluate.py
+      hash: md5
+      md5: 6e6e547563362fa062196b8401b17be1
+      size: 2306
+    params:
+      configs/config.yaml:
+        evaluation:
+          min_r2: 0.75
+          max_rmse: 0.6
+          output_path: reports/evaluation.json
+    outs:
+    - path: reports/evaluation.json
+      hash: md5
+      md5: 9777591694b129324b636f6e33a60b3c
+      size: 86
