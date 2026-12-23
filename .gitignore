@@ -2,3 +2,8 @@
 __pycache__/
 *.egg-info/
 data/
+
+# MLflow's local database and saved run files (large, machine-generated)
+mlflow.db
+mlruns/
+mlartifacts/

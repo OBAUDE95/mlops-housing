@@ -17,3 +17,10 @@ model:
 
 # Where the evaluation scores are saved (top level, not inside "model")
 metrics_path: reports/metrics.json
+
+# Experiment tracking settings
+mlflow:
+  # Where MLflow stores its records: a small database file in the project folder
+  tracking_uri: sqlite:///mlflow.db
+  # Groups related runs together in the dashboard
+  experiment_name: house-price-model

@@ -49,8 +49,8 @@ stages:
       size: 1533174
     - path: src/mlops_housing/train.py
       hash: md5
-      md5: 7ae9957004807ca5641054e189a9a810
-      size: 4309
+      md5: 43af8c4ab1a7f713fa6a5d595ab0a602
+      size: 3955
     params:
       configs/config.yaml:
         model:

@@ -1,93 +1,104 @@
 """
-Stage 3 training step.
+Stage 3 training step, with MLflow experiment tracking.
 
 Reads the train/test files, trains the model, evaluates it,
-and saves the model and its scores.
+saves the model and its scores, and logs the run to MLflow.
 
 Run from the project folder with:
     python -m mlops_housing.train
 """
 
-import json                                   # Saving the scores as a JSON file
-import logging                                # Recording what happens, with time and level
-from pathlib import Path                      # File paths that work on Windows and Linux
+import json
+import logging
+from pathlib import Path
 
-import joblib                                 # Saving and loading the trained model
-import pandas as pd                           # Reading the CSV files
+import joblib
+import mlflow                                 # NEW: experiment tracking
+import mlflow.sklearn                         # NEW: MLflow's scikit-learn support
+import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
-from sklearn.pipeline import Pipeline         # Bundles preprocessing + model into one object
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from mlops_housing.config import load_config  # Our function that reads config.yaml
+from mlops_housing.config import load_config
 
 log = logging.getLogger(__name__)
 
 
 def build_model(cfg: dict) -> Pipeline:
     """Create the (untrained) model from the settings in the config."""
-    m = cfg["model"]                          # shortcut to the "model" group in config.yaml
+    m = cfg["model"]
     return Pipeline([
-        # Step 1: scale the features. Trees don't strictly need it, but it shows
-        # how preprocessing travels WITH the model (important when serving).
         ("scaler", StandardScaler()),
-        # Step 2: the model. Every hyperparameter comes from the config.
         ("rf", RandomForestRegressor(
             n_estimators=m["n_estimators"],
             max_depth=m["max_depth"],
-            random_state=cfg["seed"],         # same seed -> same trees every run
-            n_jobs=-1,                        # use all CPU cores (speed only, not results)
+            random_state=cfg["seed"],
+            n_jobs=-1,
         )),
     ])
 
 
 def main() -> None:
     cfg = load_config()
-    target = cfg["data"]["target"]            # "MedHouseVal", the column we predict
+    target = cfg["data"]["target"]
 
-    # --- Load the files made by the split stage -------------------------
+    # NEW: tell MLflow where to store records, and which experiment this run belongs to
+    mlflow.set_tracking_uri(cfg["mlflow"]["tracking_uri"])
+    mlflow.set_experiment(cfg["mlflow"]["experiment_name"])
+
     train = pd.read_csv(cfg["data"]["train_path"])
     test = pd.read_csv(cfg["data"]["test_path"])
-
-    # Features (X) = every column except the target; labels (y) = the target
     X_train, y_train = train.drop(columns=target), train[target]
     X_test, y_test = test.drop(columns=target), test[target]
 
-    # --- Train ------------------------------------------------------------
-    model = build_model(cfg)
-    model.fit(X_train, y_train)
-    log.info("Model trained on %s rows", len(X_train))
+    # NEW: everything inside this "with" block is recorded as ONE run in MLflow.
+    # The run starts here and is closed automatically at the end of the block.
+    with mlflow.start_run():
 
-    # --- Evaluate on data the model has never seen ---------------------------
-    preds = model.predict(X_test)
-    metrics = {
-        # Average error size, punishing big errors more. Our main metric: lower is better.
-        "rmse": round(float(root_mean_squared_error(y_test, preds)), 4),
-        # Average absolute error: easiest to explain ("off by X on average")
-        "mae": round(float(mean_absolute_error(y_test, preds)), 4),
-        # Share of price variation the model explains: 1.0 is perfect
-        "r2": round(float(r2_score(y_test, preds)), 4),
-    }
-    log.info("Metrics: %s", metrics)
+        # NEW: log the settings used for this run
+        mlflow.log_params({
+            "n_estimators": cfg["model"]["n_estimators"],
+            "max_depth": cfg["model"]["max_depth"],
+            "seed": cfg["seed"],
+            "test_size": cfg["data"]["test_size"],
+        })
 
-    # --- Save the model -----------------------------------------------------
-    # The WHOLE pipeline (scaler + forest) goes into one file, so the API
-    # later applies exactly the same preprocessing as training did.
-    model_path = Path(cfg["model"]["output_path"])
-    model_path.parent.mkdir(parents=True, exist_ok=True)   # create models/ if missing
-    joblib.dump(model, model_path)
-    log.info("Saved model -> %s", model_path)
+        # --- Train --------------------------------------------------------
+        model = build_model(cfg)
+        model.fit(X_train, y_train)
+        log.info("Model trained on %s rows", len(X_train))
 
-    # --- Save the scores ----------------------------------------------------
-    # As a file, not just a log line, so tools (DVC now, CI in Stage 6)
-    # can read and compare them automatically.
-    metrics_path = Path(cfg["metrics_path"])
-    metrics_path.parent.mkdir(parents=True, exist_ok=True) # create reports/ if missing
-    metrics_path.write_text(json.dumps(metrics, indent=2))
-    log.info("Saved metrics -> %s", metrics_path)
+        # --- Evaluate -----------------------------------------------------
+        preds = model.predict(X_test)
+        metrics = {
+            "rmse": round(float(root_mean_squared_error(y_test, preds)), 4),
+            "mae": round(float(mean_absolute_error(y_test, preds)), 4),
+            "r2": round(float(r2_score(y_test, preds)), 4),
+        }
+        log.info("Metrics: %s", metrics)
+
+        # NEW: log the scores for this run
+        mlflow.log_metrics(metrics)
+
+        # NEW: save the model inside MLflow too. input_example lets MLflow record
+        # what the model's input looks like (column names and types), which the
+        # registry and serving use later.
+        mlflow.sklearn.log_model(model, name="model", input_example=X_train.head(3),skops_trusted_types=["sklearn.tree._tree.Tree"],)
+
+        # --- Save the model and scores as files (for DVC), as before --------
+        model_path = Path(cfg["model"]["output_path"])
+        model_path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(model, model_path)
+        log.info("Saved model -> %s", model_path)
+
+        metrics_path = Path(cfg["metrics_path"])
+        metrics_path.parent.mkdir(parents=True, exist_ok=True)
+        metrics_path.write_text(json.dumps(metrics, indent=2))
+        log.info("Saved metrics -> %s", metrics_path)
 
 
-# Runs only when started directly: python -m mlops_housing.train
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     main()
