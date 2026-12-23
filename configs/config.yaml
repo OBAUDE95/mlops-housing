@@ -11,7 +11,7 @@ model:
   # Number of trees in the random forest
   n_estimators: 200
   # How deep each tree can grow (limits overfitting)
-  max_depth: 12
+  max_depth: 20
   # Where the trained model is saved
   output_path: models/model.joblib
 

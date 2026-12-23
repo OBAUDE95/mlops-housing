@@ -55,15 +55,15 @@ stages:
       configs/config.yaml:
         model:
           n_estimators: 200
-          max_depth: 12
+          max_depth: 20
           output_path: models/model.joblib
         seed: 42
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: 4545a3560266b3b04152ef50a577ecc1
-      size: 70906963
+      md5: abb5b9523b44987a97cee0a2e747c213
+      size: 343984963
     - path: reports/metrics.json
       hash: md5
-      md5: 22eb46ab50d718585ea8f19552358aa8
+      md5: a27a5bb91e26bd6ddece613e68204940
       size: 57
