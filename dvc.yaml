@@ -30,3 +30,28 @@ stages:
     outs:
       - data/processed/train.csv
       - data/processed/test.csv
+
+  # Stage 3: train the model and evaluate it
+  train:
+    # The command DVC runs for this step
+    cmd: python -m mlops_housing.train
+    # Rerun training if the training code OR the train/test data change.
+    # train.csv and test.csv are split's outputs, so DVC knows train comes after split.
+    deps:
+      - src/mlops_housing/train.py
+      - data/processed/train.csv
+      - data/processed/test.csv
+    # Settings training uses. "model" means the WHOLE model group:
+    # changing n_estimators or max_depth reruns training, but not ingest or split.
+    params:
+      - configs/config.yaml:
+          - seed
+          - model
+    # The trained model file: DVC fingerprints, caches and versions it
+    outs:
+      - models/model.joblib
+    # The scores file. "cache: false" keeps this small file in GIT
+    # (not the DVC cache), so scores are visible in your Git history.
+    metrics:
+      - reports/metrics.json:
+          cache: false

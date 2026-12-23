@@ -5,3 +5,15 @@ data :
       test_path : data/processed/test.csv
       test_size : 0.2
       target : MedHouseVal
+
+# Model settings, used by the train stage
+model:
+  # Number of trees in the random forest
+  n_estimators: 200
+  # How deep each tree can grow (limits overfitting)
+  max_depth: 12
+  # Where the trained model is saved
+  output_path: models/model.joblib
+
+# Where the evaluation scores are saved (top level, not inside "model")
+metrics_path: reports/metrics.json

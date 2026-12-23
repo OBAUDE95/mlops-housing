@@ -36,3 +36,34 @@ stages:
       hash: md5
       md5: 4985174206dabb123c07e04c64d15f0a
       size: 1533174
+  train:
+    cmd: python -m mlops_housing.train
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: f2c2766a8557fcd5cd58b63f4274b957
+      size: 382708
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 4985174206dabb123c07e04c64d15f0a
+      size: 1533174
+    - path: src/mlops_housing/train.py
+      hash: md5
+      md5: 7ae9957004807ca5641054e189a9a810
+      size: 4309
+    params:
+      configs/config.yaml:
+        model:
+          n_estimators: 200
+          max_depth: 12
+          output_path: models/model.joblib
+        seed: 42
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 4545a3560266b3b04152ef50a577ecc1
+      size: 70906963
+    - path: reports/metrics.json
+      hash: md5
+      md5: 22eb46ab50d718585ea8f19552358aa8
+      size: 57
