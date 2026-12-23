@@ -1,0 +1,32 @@
+# The pipeline: each stage says how to run a step,
+# what it needs (deps, params), and what it creates (outs).
+stages:
+
+  # Stage 1: download, validate and save the raw data
+  ingest:
+    # The command DVC runs for this step ("ingest" becomes sys.argv[1])
+    cmd: python -m mlops_housing.data ingest
+    # If this file changes, rerun this stage
+    deps:
+      - src/mlops_housing/data.py
+    # The file this stage creates; DVC fingerprints and versions it
+    outs:
+      - data/raw/housing.csv
+
+  # Stage 2: split the raw data into train and test
+  split:
+    cmd: python -m mlops_housing.data split
+    # Needs the code AND the raw data. Because housing.csv is ingest's output,
+    # DVC knows to run ingest first.
+    deps:
+      - src/mlops_housing/data.py
+      - data/raw/housing.csv
+    # Settings this stage uses: if either changes, rerun only this stage
+    params:
+      - configs/config.yaml:
+          - seed
+          - data.test_size
+    # The two files this stage creates
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv

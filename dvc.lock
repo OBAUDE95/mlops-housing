@@ -1,0 +1,38 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m mlops_housing.data ingest
+    deps:
+    - path: src/mlops_housing/data.py
+      hash: md5
+      md5: b84aee0bc434f878aba99d076eaa2f30
+      size: 3269
+    outs:
+    - path: data/raw/housing.csv
+      hash: md5
+      md5: fa9fe4cf24f70b69ac65fb33062ddf34
+      size: 1915795
+  split:
+    cmd: python -m mlops_housing.data split
+    deps:
+    - path: data/raw/housing.csv
+      hash: md5
+      md5: fa9fe4cf24f70b69ac65fb33062ddf34
+      size: 1915795
+    - path: src/mlops_housing/data.py
+      hash: md5
+      md5: b84aee0bc434f878aba99d076eaa2f30
+      size: 3269
+    params:
+      configs/config.yaml:
+        data.test_size: 0.2
+        seed: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: f2c2766a8557fcd5cd58b63f4274b957
+      size: 382708
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 4985174206dabb123c07e04c64d15f0a
+      size: 1533174
