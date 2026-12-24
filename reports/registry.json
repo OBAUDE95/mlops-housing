@@ -1,7 +1,7 @@
 {
   "model_name": "house-price-model",
-  "version": 1,
+  "version": 3,
   "rmse": 0.5045,
-  "promoted_to_champion": true,
-  "reason": "no champion yet"
+  "promoted_to_champion": false,
+  "reason": "rmse 0.5045 does not beat champion 0.5045"
 }

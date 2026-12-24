@@ -69,7 +69,7 @@ stages:
       size: 57
     - path: reports/run_info.json
       hash: md5
-      md5: 7707fe01fd355b4a96b697cbe632c0e7
+      md5: b5edd833d3bde7bfabe329b46e9e9c42
       size: 133
   evaluate:
     cmd: python -m mlops_housing.evaluate
@@ -102,7 +102,7 @@ stages:
       size: 86
     - path: reports/run_info.json
       hash: md5
-      md5: 7707fe01fd355b4a96b697cbe632c0e7
+      md5: b5edd833d3bde7bfabe329b46e9e9c42
       size: 133
     - path: src/mlops_housing/register.py
       hash: md5
@@ -116,5 +116,5 @@ stages:
     outs:
     - path: reports/registry.json
       hash: md5
-      md5: 0144f6f7a833e8f2bfb3739e053967e7
-      size: 142
+      md5: a4004b5dd17c94686fa52de630e4f2fe
+      size: 169
