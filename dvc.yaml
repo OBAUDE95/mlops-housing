@@ -4,71 +4,70 @@ stages:
 
   # Stage 1: download, validate and save the raw data
   ingest:
-    # The command DVC runs for this step ("ingest" becomes sys.argv[1])
     cmd: python -m mlops_housing.data ingest
-    # If this file changes, rerun this stage
     deps:
       - src/mlops_housing/data.py
-    # The file this stage creates; DVC fingerprints and versions it
     outs:
       - data/raw/housing.csv
 
   # Stage 2: split the raw data into train and test
   split:
     cmd: python -m mlops_housing.data split
-    # Needs the code AND the raw data. Because housing.csv is ingest's output,
-    # DVC knows to run ingest first.
     deps:
       - src/mlops_housing/data.py
       - data/raw/housing.csv
-    # Settings this stage uses: if either changes, rerun only this stage
     params:
       - configs/config.yaml:
           - seed
           - data.test_size
-    # The two files this stage creates
     outs:
       - data/processed/train.csv
       - data/processed/test.csv
 
-  # Stage 3: train the model and evaluate it
+  # Stage 3: train the model, evaluate it, log it to MLflow
   train:
-    # The command DVC runs for this step
     cmd: python -m mlops_housing.train
-    # Rerun training if the training code OR the train/test data change.
-    # train.csv and test.csv are split's outputs, so DVC knows train comes after split.
     deps:
       - src/mlops_housing/train.py
       - data/processed/train.csv
       - data/processed/test.csv
-    # Settings training uses. "model" means the WHOLE model group:
-    # changing n_estimators or max_depth reruns training, but not ingest or split.
     params:
       - configs/config.yaml:
           - seed
           - model
-    # The trained model file: DVC fingerprints, caches and versions it
     outs:
       - models/model.joblib
-    # The scores file. "cache: false" keeps this small file in GIT
-    # (not the DVC cache), so scores are visible in your Git history.
+      # NEW: which MLflow model was trained and its score; small, so kept in Git
+      - reports/run_info.json:
+          cache: false
     metrics:
       - reports/metrics.json:
           cache: false
 
-  # Stage 4: quality gate. Fails the pipeline if the model isn't good enough.
+  # Stage 4a: quality gate. Fails the pipeline if the model isn't good enough.
   evaluate:
     cmd: python -m mlops_housing.evaluate
-    # Rerun if the gate code or the model's scores change.
-    # metrics.json is train's output, so DVC knows evaluate comes after train.
     deps:
       - src/mlops_housing/evaluate.py
       - reports/metrics.json
-    # Rerun if the rules change
     params:
       - configs/config.yaml:
           - evaluation
-    # The decision file, kept in Git (not the DVC cache) like metrics.json
     metrics:
       - reports/evaluation.json:
+          cache: false
+
+  # NEW Stage 4b: register approved models; give the best one the champion label
+  register:
+    cmd: python -m mlops_housing.register
+    # evaluation.json comes from evaluate, so register runs after the gate
+    deps:
+      - src/mlops_housing/register.py
+      - reports/evaluation.json
+      - reports/run_info.json
+    params:
+      - configs/config.yaml:
+          - registry
+    outs:
+      - reports/registry.json:
           cache: false

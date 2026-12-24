@@ -1,0 +1,7 @@
+{
+  "model_name": "house-price-model",
+  "version": 1,
+  "rmse": 0.5045,
+  "promoted_to_champion": true,
+  "reason": "no champion yet"
+}

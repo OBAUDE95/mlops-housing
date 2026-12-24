@@ -18,6 +18,9 @@ model:
 # Where the evaluation scores are saved (top level, not inside "model")
 metrics_path: reports/metrics.json
 
+# Where train saves the MLflow run details (used by the register step)
+run_info_path: reports/run_info.json
+
 # Experiment tracking settings
 mlflow:
   # Where MLflow stores its records: a small database file in the project folder
@@ -33,3 +36,10 @@ evaluation:
   max_rmse: 0.60
   # Where the gate writes its decision
   output_path: reports/evaluation.json
+
+# Model registry settings
+registry:
+  # The name the model is catalogued under
+  model_name: house-price-model
+  # Where the register step records what it did
+  output_path: reports/registry.json

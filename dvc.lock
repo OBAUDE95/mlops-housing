@@ -49,8 +49,8 @@ stages:
       size: 1533174
     - path: src/mlops_housing/train.py
       hash: md5
-      md5: 43af8c4ab1a7f713fa6a5d595ab0a602
-      size: 3955
+      md5: a157c8642fb31c0dbccf83a5baa21c9f
+      size: 4570
     params:
       configs/config.yaml:
         model:
@@ -67,6 +67,10 @@ stages:
       hash: md5
       md5: a27a5bb91e26bd6ddece613e68204940
       size: 57
+    - path: reports/run_info.json
+      hash: md5
+      md5: 7707fe01fd355b4a96b697cbe632c0e7
+      size: 133
   evaluate:
     cmd: python -m mlops_housing.evaluate
     deps:
@@ -89,3 +93,28 @@ stages:
       hash: md5
       md5: 9777591694b129324b636f6e33a60b3c
       size: 86
+  register:
+    cmd: python -m mlops_housing.register
+    deps:
+    - path: reports/evaluation.json
+      hash: md5
+      md5: 9777591694b129324b636f6e33a60b3c
+      size: 86
+    - path: reports/run_info.json
+      hash: md5
+      md5: 7707fe01fd355b4a96b697cbe632c0e7
+      size: 133
+    - path: src/mlops_housing/register.py
+      hash: md5
+      md5: eb166d2a840a25cfa4eea8a5cc518e06
+      size: 3420
+    params:
+      configs/config.yaml:
+        registry:
+          model_name: house-price-model
+          output_path: reports/registry.json
+    outs:
+    - path: reports/registry.json
+      hash: md5
+      md5: 0144f6f7a833e8f2bfb3739e053967e7
+      size: 142
