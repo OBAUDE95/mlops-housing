@@ -53,7 +53,15 @@ ENV PATH="/app/.venv/bin:$PATH" \
 EXPOSE 8000
 
 # =============================================================================
+# Health check: every 30 s, Docker calls /health from inside the container.
+#   --start-period=60s : give the model time to load before checks count
+#   --retries=3        : 3 failures in a row → the container is marked "unhealthy"
+# (The slim image has no curl, so we use Python's built-in urllib for the request.)
+# =============================================================================
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)" || exit 1
+# =============================================================================
 # 7. The command that runs when a container starts.
 #    --host 0.0.0.0 : accept connections from OUTSIDE the container (127.0.0.1 would not)
 # =============================================================================
-CMD ["uvicorn", "mlops_housing.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "mlops_housing.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
