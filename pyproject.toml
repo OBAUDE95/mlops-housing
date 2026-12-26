@@ -1,12 +1,50 @@
+# =============================================================================
+# How to BUILD this project into an installable package.
+# uv (and pip) read this to install our own code, so "import mlops_housing" works.
+# =============================================================================
 [build-system]
+# The tool that builds the package: setuptools, version 68 or newer
 requires = ["setuptools>=68"]
+# The part of setuptools that does the building (never needs changing)
 build-backend = "setuptools.build_meta"
 
-[project]
-name = "mlops-housing"
-version = "0.1.0"
-requires-python = ">=3.10"
-dependencies = ["scikit-learn", "pandas", "pyyaml", "joblib", "pandera", "dvc"]
 
-[project.optional-dependencies]
-dev = ["pytest", "ruff"]
+# =============================================================================
+# The project's identity, and what it needs to RUN
+# =============================================================================
+[project]
+name = "mlops-housing"          # the package name, as pip and uv know it
+version = "0.1.0"               # our project's version; bump it when releasing changes
+requires-python = ">=3.10"      # refuse to install on Python older than 3.10
+
+# Libraries needed to RUN the project (installed everywhere, including production)
+dependencies = [
+    "scikit-learn",             # training the model (Stage 3)
+    "pandas",                   # reading and writing data
+    "pyyaml",                   # reading configs/config.yaml
+    "joblib",                   # saving the trained model to a file
+    "pandera",                  # validating the raw data (Stage 2)
+    "dvc",                      # versioning data and running the pipeline (Stage 2)
+    "mlflow",                   # experiment tracking and the model registry (Stages 3-4)
+    "fastapi[standard]",        # the prediction API, with uvicorn and the test client (Stage 5)
+    "pydantic-settings",        # reading API_KEY from .env (Stage 5)
+]
+
+
+# =============================================================================
+# Development-only tools: needed while BUILDING the project, not to run it.
+# uv installs this group by default on your laptop,
+# and "uv sync --no-dev" skips it in production (e.g. in Docker).
+# =============================================================================
+[dependency-groups]
+dev = [
+    "pytest",                   # running the tests
+    "ruff",                     # checking code style and catching mistakes
+]
+
+
+# =============================================================================
+# pytest settings
+# =============================================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]           # only look for tests in the tests folder
