@@ -1,11 +1,12 @@
 """
 Stage 5: the house price prediction API.
 
-Loads the champion model from the MLflow registry once at startup,
-then serves predictions to callers who send a valid API key.
+Loads the champion model once at startup, then serves predictions to callers
+who send a valid API key. The model comes from the MLflow registry on your
+laptop, or from the exported folder inside Docker (set MODEL_URI).
 
 Run from the project folder with:
-    uvicorn mlops_housing.api:app --reload
+    uv run uvicorn mlops_housing.api:app --reload
 """
 
 import secrets
@@ -20,16 +21,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mlops_housing.config import load_config
 
-# --- Settings (settings lesson) --------------------------------------------------
-# Non-secret settings come from config.yaml, like the rest of the pipeline.
-# Secrets (the API key) come from .env / the environment.
+# --- Settings ----------------------------------------------------------------------
 cfg = load_config()
-MODEL_URI = cfg["serving"]["model_uri"]          # models:/house-price-model@champion
 
 
 class Settings(BaseSettings):
     api_key: SecretStr                           # required: no key, no app
     docs_enabled: bool = True                    # set DOCS_ENABLED=false in production
+    # CHANGED: where to load the model from, now a setting.
+    # Default: the registry champion (from config.yaml).
+    # In Docker we set MODEL_URI=models/champion, the exported folder inside the image.
+    model_uri: str = cfg["serving"]["model_uri"]
     model_config = SettingsConfigDict(env_file=".env")
 
 
@@ -39,13 +41,16 @@ settings = Settings()
 state: dict = {}
 
 
-# --- Startup: load the model ONCE (lifespan) ---------------------------------------
+# --- Startup and shutdown ------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    mlflow.set_tracking_uri(cfg["mlflow"]["tracking_uri"])
-    state["model"] = mlflow.pyfunc.load_model(MODEL_URI)   # the champion from the registry
-    yield                                                  # the API serves requests here
-    state.clear()                                          # on shutdown, release it
+    # CHANGED: only a registry address ("models:/...") needs the MLflow database;
+    # a plain folder (in Docker) is loaded directly from disk.
+    if settings.model_uri.startswith("models:/"):
+        mlflow.set_tracking_uri(cfg["mlflow"]["tracking_uri"])
+    state["model"] = mlflow.pyfunc.load_model(settings.model_uri)   # START: load once
+    yield                                                            # serve requests
+    state.clear()                                                    # STOP: clean up
 
 
 app = FastAPI(
@@ -57,7 +62,7 @@ app = FastAPI(
 )
 
 
-# --- Security: the API key check (API key lesson) ------------------------------------
+# --- Security: the API key check -----------------------------------------------------
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
@@ -67,7 +72,7 @@ def require_api_key(key: str | None = Depends(api_key_header)) -> None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing or invalid API key")
 
 
-# --- Input and output models (Lessons 3 and 4) ---------------------------------------
+# --- Input and output models -----------------------------------------------------
 class HouseFeatures(BaseModel):
     """The 8 features the model was trained on, with the same rules as the pandera schema."""
 
@@ -108,12 +113,10 @@ def health() -> dict:
 @app.post("/predict", response_model=Prediction, dependencies=[Depends(require_api_key)])
 def predict(features: HouseFeatures) -> Prediction:
     """Protected: predict the median house value for one district."""
-    # One-row DataFrame with exactly the training column names, in the same order
     df = pd.DataFrame([features.model_dump()])
-    # The champion is the whole pipeline (scaler + forest), so preprocessing is automatic
     value = float(state["model"].predict(df)[0])
     return Prediction(
         predicted_value=round(value, 4),
         predicted_price_usd=round(value * 100_000, 2),
-        model_uri=MODEL_URI,
+        model_uri=settings.model_uri,     # CHANGED: reports where the model came from
     )

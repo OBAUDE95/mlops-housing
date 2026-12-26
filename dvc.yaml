@@ -71,3 +71,17 @@ stages:
     outs:
       - reports/registry.json:
           cache: false
+
+  # Stage 5: copy the current champion out of the registry, ready for Docker
+  export:
+    cmd: python -m mlops_housing.export_model
+    # Rerun whenever the register step records a new decision
+    deps:
+      - src/mlops_housing/export_model.py
+      - reports/registry.json
+    params:
+      - configs/config.yaml:
+          - serving
+    # The exported model folder: DVC versions it like the other outputs
+    outs:
+      - models/champion

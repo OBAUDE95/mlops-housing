@@ -44,6 +44,11 @@ registry:
   # Where the register step records what it did
   output_path: reports/registry.json
 
+
+
 # Serving settings, used by the API
 serving:
+  # Whichever registry version currently has the "champion" label
   model_uri: models:/house-price-model@champion
+  # Where the export step copies the champion's files (this folder goes into Docker)
+  export_path: models/champion

@@ -118,3 +118,25 @@ stages:
       hash: md5
       md5: a4004b5dd17c94686fa52de630e4f2fe
       size: 169
+  export:
+    cmd: python -m mlops_housing.export_model
+    deps:
+    - path: reports/registry.json
+      hash: md5
+      md5: a4004b5dd17c94686fa52de630e4f2fe
+      size: 169
+    - path: src/mlops_housing/export_model.py
+      hash: md5
+      md5: c487193b74041fd0584db0ef36e6ccc0
+      size: 1241
+    params:
+      configs/config.yaml:
+        serving:
+          model_uri: models:/house-price-model@champion
+          export_path: models/champion
+    outs:
+    - path: models/champion
+      hash: md5
+      md5: 00b20ca4822db2434ecec784a98b07ba.dir
+      size: 348929648
+      nfiles: 7
