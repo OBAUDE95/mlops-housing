@@ -43,3 +43,7 @@ registry:
   model_name: house-price-model
   # Where the register step records what it did
   output_path: reports/registry.json
+
+# Serving settings, used by the API
+serving:
+  model_uri: models:/house-price-model@champion
