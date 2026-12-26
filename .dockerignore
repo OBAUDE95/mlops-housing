@@ -1,0 +1,21 @@
+# Your local environment: the image builds its own
+.venv/
+
+# NEVER put secrets in an image: anyone with the image could read them
+.env
+
+# Git and DVC internals, not needed to run the API
+.git/
+.dvc/cache/
+
+# Data and training artefacts: the API only needs models/champion
+data/
+mlruns/
+mlartifacts/
+mlflow.db
+models/model.joblib
+
+# Python caches and test files
+__pycache__/
+.pytest_cache/
+tests/
