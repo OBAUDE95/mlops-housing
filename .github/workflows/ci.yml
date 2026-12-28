@@ -10,6 +10,9 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30          # stop if something hangs
+    permissions:
+      contents: read             # read the code
+      packages: write            # allow pushing images to GHCR
 
     steps:
       # 1. Download the code
@@ -36,7 +39,7 @@ jobs:
       - name: Run tests
         run: uv run pytest -v --tb=short
 
-              # 7. Build the Docker image (uses models/champion built in step 5)
+      # 7. Build the Docker image (uses models/champion built in step 5)
       - name: Build the Docker image
         run: docker build -t house-api:ci .
 
@@ -54,3 +57,18 @@ jobs:
           done
           docker logs api
           curl -sf http://localhost:8000/health
+
+      # 9. Log in to GitHub Container Registry (only after a merge to main)
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      # 10. Publish the tested image with two tags (only after a merge to main)
+      - name: Publish the image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}
+          docker tag house-api:ci $IMAGE:latest
+          docker tag house-api:ci $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+          docker push $IMAGE:${{ github.sha }}
