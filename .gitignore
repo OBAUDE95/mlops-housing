@@ -7,3 +7,10 @@ data/
 mlflow.db
 mlruns/
 mlartifacts/
+
+# Secrets: never commit
+.env
+
+# Prediction logs and local test files
+logs/
+sample.json
