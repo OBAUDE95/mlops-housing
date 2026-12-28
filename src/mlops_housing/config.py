@@ -1,5 +1,7 @@
 from pathlib import Path
+
 import yaml
+
 
 def load_config(path : str  | Path = "configs/config.yaml") -> dict:
     with open(path) as f:

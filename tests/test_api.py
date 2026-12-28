@@ -15,10 +15,10 @@ os.environ["API_KEY"] = "test-key"
 
 # These imports must come AFTER the line above, so the app sees the test key.
 # "noqa: E402" tells ruff: "yes, this import is below other code on purpose".
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+import pytest
+from fastapi.testclient import TestClient
 
-from mlops_housing.api import app  # noqa: E402
+from mlops_housing.api import app, settings
 
 # --- Test data -------------------------------------------------------------------
 # The header a real caller sends: the same fake key we set above
@@ -69,7 +69,7 @@ def test_predict_with_key_returns_a_sensible_price(client):
     # so we check it's in the valid range: this dataset's prices are 0 to 5 ($0 to $500,000)
     assert 0 < body["predicted_value"] <= 5.00001
     # The response must say which model answered (traceability)
-    assert body["model_uri"] == "models:/house-price-model@champion"
+    assert body["model_uri"] == settings.model_uri
 
 
 def test_invalid_input_is_rejected(client):
