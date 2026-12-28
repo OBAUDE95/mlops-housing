@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30          # stop if something hangs
+
+    steps:
+      # 1. Download the code
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      # 2. Install uv (it reads .python-version → Python 3.12)
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      # 3. Install the exact versions from uv.lock
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # 4. Code style and mistakes
+      - name: Lint with ruff
+        run: uv run ruff check .
+
+      # 5. Rebuild the whole pipeline: data → train → evaluate → register → export
+      - name: Run the DVC pipeline
+        run: uv run dvc repro
+
+      # 6. Run all tests on the freshly built data and model
+      - name: Run tests
+        run: uv run pytest -v --tb=short

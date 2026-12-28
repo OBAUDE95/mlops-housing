@@ -14,8 +14,8 @@ import logging
 from pathlib import Path
 
 import joblib
-import mlflow                                 # experiment tracking
-import mlflow.sklearn                         # MLflow's scikit-learn support
+import mlflow  # experiment tracking
+import mlflow.sklearn  # MLflow's scikit-learn support
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
