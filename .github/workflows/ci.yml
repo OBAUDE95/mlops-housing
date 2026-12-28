@@ -35,3 +35,22 @@ jobs:
       # 6. Run all tests on the freshly built data and model
       - name: Run tests
         run: uv run pytest -v --tb=short
+
+              # 7. Build the Docker image (uses models/champion built in step 5)
+      - name: Build the Docker image
+        run: docker build -t house-api:ci .
+
+      # 8. Start the container and check the API answers
+      - name: Smoke test the container
+        run: |
+          docker run -d --name api -p 8000:8000 -e API_KEY=test-key house-api:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health; then
+              echo ""
+              echo "API is up"
+              break
+            fi
+            sleep 2
+          done
+          docker logs api
+          curl -sf http://localhost:8000/health
