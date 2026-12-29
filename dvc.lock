@@ -5,24 +5,24 @@ stages:
     deps:
     - path: src/mlops_housing/data.py
       hash: md5
-      md5: b84aee0bc434f878aba99d076eaa2f30
-      size: 3269
+      md5: b765956f2d47f23c9bb9cddf52354054
+      size: 3184
     outs:
     - path: data/raw/housing.csv
       hash: md5
-      md5: fa9fe4cf24f70b69ac65fb33062ddf34
-      size: 1915795
+      md5: ca5b757f0729c68d74d05bf9d9ca8486
+      size: 1895154
   split:
     cmd: python -m mlops_housing.data split
     deps:
     - path: data/raw/housing.csv
       hash: md5
-      md5: fa9fe4cf24f70b69ac65fb33062ddf34
-      size: 1915795
+      md5: ca5b757f0729c68d74d05bf9d9ca8486
+      size: 1895154
     - path: src/mlops_housing/data.py
       hash: md5
-      md5: b84aee0bc434f878aba99d076eaa2f30
-      size: 3269
+      md5: b765956f2d47f23c9bb9cddf52354054
+      size: 3184
     params:
       configs/config.yaml:
         data.test_size: 0.2
@@ -30,27 +30,27 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: f2c2766a8557fcd5cd58b63f4274b957
-      size: 382708
+      md5: 0f65b00351cd2be364cf0ac5b5057963
+      size: 378579
     - path: data/processed/train.csv
       hash: md5
-      md5: 4985174206dabb123c07e04c64d15f0a
-      size: 1533174
+      md5: 759e93b850666c67e2c89e27d4883cc9
+      size: 1516661
   train:
     cmd: python -m mlops_housing.train
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: f2c2766a8557fcd5cd58b63f4274b957
-      size: 382708
+      md5: 0f65b00351cd2be364cf0ac5b5057963
+      size: 378579
     - path: data/processed/train.csv
       hash: md5
-      md5: 4985174206dabb123c07e04c64d15f0a
-      size: 1533174
+      md5: 759e93b850666c67e2c89e27d4883cc9
+      size: 1516661
     - path: src/mlops_housing/train.py
       hash: md5
-      md5: a157c8642fb31c0dbccf83a5baa21c9f
-      size: 4570
+      md5: da82767fcf279255312c456425c44f84
+      size: 4397
     params:
       configs/config.yaml:
         model:
@@ -61,27 +61,27 @@ stages:
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: abb5b9523b44987a97cee0a2e747c213
+      md5: 4874befb6f242761175841450958a38e
       size: 343984963
     - path: reports/metrics.json
       hash: md5
-      md5: a27a5bb91e26bd6ddece613e68204940
-      size: 57
+      md5: e4f4dca0fa85771e74b0691ca65ead0b
+      size: 53
     - path: reports/run_info.json
       hash: md5
-      md5: b5edd833d3bde7bfabe329b46e9e9c42
-      size: 133
+      md5: 951215f488b609bcc5495058524697e9
+      size: 129
   evaluate:
     cmd: python -m mlops_housing.evaluate
     deps:
     - path: reports/metrics.json
       hash: md5
-      md5: a27a5bb91e26bd6ddece613e68204940
-      size: 57
+      md5: e4f4dca0fa85771e74b0691ca65ead0b
+      size: 53
     - path: src/mlops_housing/evaluate.py
       hash: md5
-      md5: 6e6e547563362fa062196b8401b17be1
-      size: 2306
+      md5: 2b09725cf70217073f8f12cd272525d0
+      size: 2239
     params:
       configs/config.yaml:
         evaluation:
@@ -91,23 +91,23 @@ stages:
     outs:
     - path: reports/evaluation.json
       hash: md5
-      md5: 9777591694b129324b636f6e33a60b3c
-      size: 86
+      md5: 61463dfdb9a44bb8a29597f6e5cc9d4c
+      size: 80
   register:
     cmd: python -m mlops_housing.register
     deps:
     - path: reports/evaluation.json
       hash: md5
-      md5: 9777591694b129324b636f6e33a60b3c
-      size: 86
+      md5: 61463dfdb9a44bb8a29597f6e5cc9d4c
+      size: 80
     - path: reports/run_info.json
       hash: md5
-      md5: b5edd833d3bde7bfabe329b46e9e9c42
-      size: 133
+      md5: 951215f488b609bcc5495058524697e9
+      size: 129
     - path: src/mlops_housing/register.py
       hash: md5
-      md5: eb166d2a840a25cfa4eea8a5cc518e06
-      size: 3420
+      md5: 9931e9ae2bfda2c44a55429d50095666
+      size: 3330
     params:
       configs/config.yaml:
         registry:
@@ -116,19 +116,19 @@ stages:
     outs:
     - path: reports/registry.json
       hash: md5
-      md5: a4004b5dd17c94686fa52de630e4f2fe
-      size: 169
+      md5: c07bb7ce3b2b753e19c838070c61d829
+      size: 136
   export:
     cmd: python -m mlops_housing.export_model
     deps:
     - path: reports/registry.json
       hash: md5
-      md5: a4004b5dd17c94686fa52de630e4f2fe
-      size: 169
+      md5: c07bb7ce3b2b753e19c838070c61d829
+      size: 136
     - path: src/mlops_housing/export_model.py
       hash: md5
-      md5: c487193b74041fd0584db0ef36e6ccc0
-      size: 1241
+      md5: 9b2b9e901b6d92ef9ecb42c4a8afba5a
+      size: 1202
     params:
       configs/config.yaml:
         serving:
@@ -137,6 +137,6 @@ stages:
     outs:
     - path: models/champion
       hash: md5
-      md5: 00b20ca4822db2434ecec784a98b07ba.dir
-      size: 348929648
+      md5: 6efe571189af061817f5984a5a846b8a.dir
+      size: 348896913
       nfiles: 7
