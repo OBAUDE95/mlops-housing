@@ -14,3 +14,4 @@ mlartifacts/
 # Prediction logs and local test files
 logs/
 sample.json
+reports/drift_report.html
