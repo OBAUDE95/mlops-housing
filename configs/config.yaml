@@ -52,3 +52,17 @@ serving:
   model_uri: models:/house-price-model@champion
   # Where the export step copies the champion's files (this folder goes into Docker)
   export_path: models/champion
+
+
+# Monitoring settings, used by the drift check (Stage 7)
+monitoring:
+  # Where the API writes every prediction (one JSON object per line)
+  prediction_log: logs/predictions.jsonl
+  # Where the Evidently drift report is saved
+  report_path: reports/drift_report.html
+  # Too few requests give unreliable results, so wait for at least this many
+  min_rows: 30
+  # p-value below this = drift (the usual 0.05 rule)
+  p_value_threshold: 0.05
+  # The model's top 4 features (84% of its importance): alert if ANY of these drifts
+  important_features: [MedInc, AveOccup, Latitude, Longitude]
