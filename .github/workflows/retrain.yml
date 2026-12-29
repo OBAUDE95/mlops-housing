@@ -1,0 +1,72 @@
+name: Retrain
+
+# Only runs when you click "Run workflow" (no automatic trigger)
+on:
+  workflow_dispatch:
+    inputs:
+      n_estimators:
+        description: "Number of trees"
+        type: number
+        required: true
+        default: 200
+      max_depth:
+        description: "Maximum depth of each tree"
+        type: number
+        required: true
+        default: 20
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write          # push the results branch
+      pull-requests: write     # open the pull request
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # Put the button's values into config.yaml (only those two lines change)
+      - name: Apply the requested model settings
+        env:
+          N_ESTIMATORS: ${{ inputs.n_estimators }}
+          MAX_DEPTH: ${{ inputs.max_depth }}
+        run: |
+          sed -i "s/^  n_estimators: .*/  n_estimators: $N_ESTIMATORS/" configs/config.yaml
+          sed -i "s/^  max_depth: .*/  max_depth: $MAX_DEPTH/" configs/config.yaml
+          grep -E "n_estimators|max_depth" configs/config.yaml
+
+      # Rebuild everything; the evaluate stage FAILS the job if the gate isn't met
+      - name: Retrain (with the quality gate)
+        run: uv run dvc repro
+
+      - name: Show the new scores
+        run: cat reports/metrics.json
+
+      # Commit the results to a new branch and open a PR for a human to review
+      - name: Open a pull request with the results
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          N_ESTIMATORS: ${{ inputs.n_estimators }}
+          MAX_DEPTH: ${{ inputs.max_depth }}
+        run: |
+          BRANCH="retrain-${{ github.run_number }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add configs/config.yaml dvc.lock reports/
+          if git diff --cached --quiet; then
+            echo "Nothing changed: no pull request needed"
+            exit 0
+          fi
+          git commit -m "Retrain: n_estimators=$N_ESTIMATORS, max_depth=$MAX_DEPTH"
+          git push -u origin "$BRANCH"
+          gh pr create --base main --title "Retrain model (run ${{ github.run_number }})" \
+            --body "New scores: $(cat reports/metrics.json)"
