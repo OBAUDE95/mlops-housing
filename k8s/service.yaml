@@ -1,0 +1,11 @@
+# Service: one fixed address for all the house-api pods
+apiVersion: v1                 # Services use the core "v1" language version
+kind: Service                  # what this file describes
+metadata:
+  name: house-api              # the Service's name = the address other apps use
+spec:
+  selector:
+    app: house-api             # send traffic to pods with this label
+  ports:
+    - port: 80                 # the Service's port (what callers use)
+      targetPort: 8000         # the pods' port (where uvicorn listens)
