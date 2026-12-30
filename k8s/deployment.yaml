@@ -1,0 +1,47 @@
+# Deployment: "keep 1 copy of the house API running"
+apiVersion: apps/v1                  # which version of the Kubernetes language
+kind: Deployment                     # what this file describes
+metadata:
+  name: house-api                    # the Deployment's name
+spec:
+  replicas: 1                        # how many copies (pods) to keep running
+  selector:
+    matchLabels:
+      app: house-api                 # "my pods are the ones labelled app=house-api"
+  template:                          # the blueprint for each pod
+    metadata:
+      labels:
+        app: house-api               # every pod gets this label (must match the selector)
+    spec:
+      containers:
+        - name: house-api
+          image: ghcr.io/obaude95/mlops-housing:latest   # the image your CD publishes
+          # One worker per pod: in Kubernetes, you scale with replicas, not workers
+          args: ["uvicorn", "mlops_housing.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+          ports:
+            - containerPort: 8000    # the port the API listens on
+          env:
+            - name: DOCS_ENABLED     # a normal setting
+              value: "false"
+            - name: API_KEY          # the key comes from the Secret, never written here
+              valueFrom:
+                secretKeyRef:
+                  name: house-api-secret
+                  key: API_KEY
+          resources:
+            requests:
+              memory: "1Gi"          # needs at least 1 GB to be placed on a node
+              cpu: "250m"            # and a quarter of a CPU
+            limits:
+              memory: "3Gi"          # never more than 3 GB (protects your laptop)
+          readinessProbe:            # "ready for traffic?" (only after the model has loaded)
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:             # "still alive?" (restart it if not)
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 20
